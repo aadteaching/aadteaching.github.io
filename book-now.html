@@ -175,7 +175,19 @@
 
         <!-- 2. Length, day & time -->
         <section class="wz-step" data-step="2" hidden>
-          <h2 tabindex="-1">Pick a time</h2>
+          <div class="wz-steprow">
+            <h2 tabindex="-1">Pick a time</h2>
+            <div class="wk-nav">
+              <button type="button" class="cal-nav" data-wk-prev aria-label="Previous week"><svg class="i i-arrow cal-prev" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+              <p class="wk-range" data-wk-range aria-live="polite"></p>
+              <button type="button" class="cal-nav" data-wk-next aria-label="Next week"><svg class="i i-arrow" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+            </div>
+          </div>
+
+          <!-- Bigger screens: a week calendar (click a time, or drag to set the length) -->
+          <div class="wk" data-week></div>
+
+          <!-- Phones: length, soonest, month + times -->
           <div class="wz-lens">
             <span class="wz-label"><svg class="i i-clock" aria-hidden="true"><use href="#i-clock"/></svg> Length</span>
             <div class="wz-lens-list" role="group" aria-label="Session length" data-durations></div>
@@ -192,13 +204,6 @@
                 <button type="button" class="cal-nav" data-cal-next aria-label="Next month"><svg class="i i-arrow" aria-hidden="true"><use href="#i-arrow"/></svg></button>
               </div>
               <div class="cal-grid" data-cal-grid role="grid" aria-label="Choose a day"></div>
-              <div class="wz-tz">
-                <svg class="i i-globe" aria-hidden="true"><use href="#i-globe"/></svg>
-                <div class="wz-tz-text">
-                  <p class="wz-tz-main">Times are in <strong data-owner-zone>Eastern Time (Toronto)</strong></p>
-                  <p class="wz-tz-local"><label for="u-tz">Also show my time:</label> <select id="u-tz" data-tz-select></select></p>
-                </div>
-              </div>
             </div>
             <div class="times">
               <p class="times-day" data-times-day></p>
@@ -206,6 +211,18 @@
               <div class="times-list" data-times role="group" aria-label="Start times"></div>
               <p class="times-empty" data-times-empty hidden>No times left this day. Pick another day.</p>
             </div>
+          </div>
+
+          <!-- Always in the same place: what's picked, and Continue -->
+          <div class="wz-pickbar">
+            <p class="wz-pickinfo" aria-live="polite"><strong data-pick-when></strong><small class="fact-local" data-pick-local></small></p>
+            <label class="wz-picklen" data-pick-len-wrap hidden><span class="visually-hidden">Session length</span><select data-pick-len></select></label>
+            <button type="button" class="btn btn-primary btn-lg wz-continue" data-next disabled>Continue <svg class="i i-arrow" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+          </div>
+          <div class="wz-tz">
+            <svg class="i i-globe" aria-hidden="true"><use href="#i-globe"/></svg>
+            <p class="wz-tz-main">Times are in <strong data-owner-zone>Eastern Time (Toronto)</strong></p>
+            <p class="wz-tz-local"><label for="u-tz">Your time:</label> <select id="u-tz" data-tz-select></select></p>
           </div>
           <div class="wz-loading" data-cal-loading hidden><span class="wz-spinner"></span> Checking live availability…</div>
         </section>

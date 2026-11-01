@@ -751,7 +751,9 @@
     sync();
   });
   /* ---------- Urgent booking (book-now.html) ----------
-     A 3-step, Calendly-style flow: subjects -> length, day & time -> contact.
+     A 3-step flow: subjects -> day, time & length -> contact.
+     Bigger screens get a week calendar (click a time, or drag to set the length, like
+     Google Calendar). Phones get length chips, a month and a list of times.
      Days and times are always shown in the instructor's time zone (config
      urgent.timeZone, Eastern Time by default). If the visitor's device is in a
      different zone, their local time is shown underneath for clarity.
@@ -768,6 +770,7 @@
     var DAYS = +U.daysAhead || 14;
     var STEP = +U.slotMinutes || 30;
     var DURATIONS = U.durations && U.durations.length ? U.durations : [30, 60, 90, 120];
+    var LENS = DURATIONS.slice().sort(function (a, b) { return a - b; });
     var BLOCKED = U.blockedDates || [];
     var GC = U.googleCalendar || {};
     var BUFFER = (+GC.bufferMinutes || 0) * 60000;
@@ -780,8 +783,14 @@
     var timesEl = q("[data-times]"), timesDay = q("[data-times-day]"), timesEmpty = q("[data-times-empty]"), legend = q("[data-times-legend]");
     var soonBox = q("[data-soonest]"), soonList = q("[data-soonest-list]");
     var loadingEl = q("[data-cal-loading]"), statusEl = q("[data-cal-status]"), statusText = q("[data-cal-text]");
+    var weekEl = q("[data-week]"), rangeEl = q("[data-wk-range]"), nextBtn = q("[data-next]");
+    var pickWhen = q("[data-pick-when]"), pickLocal = q("[data-pick-local]"), pickLen = q("[data-pick-len]"), pickLenWrap = q("[data-pick-len-wrap]");
+    var weekMQ = window.matchMedia("(min-width: 700px)");
+    function isWeek() { return weekMQ.matches; }
 
-    var state = { step: 1, subjects: [], mins: DURATIONS.indexOf(60) !== -1 ? 60 : DURATIONS[0], day: null, slot: null, view: null };
+    var state = { step: 1, subjects: [], mins: DURATIONS.indexOf(60) !== -1 ? 60 : DURATIONS[0], day: null, slot: null, view: null, week: null };
+    state.pref = state.mins; // the length they want; mins can be shorter when that doesn't fit before closing
+    var wk = { from: 540, to: 1260, drag: null, ghost: null, skipClick: false, anyOpen: true };
     var cal = { mode: "hours", busy: [], open: [] }; // mode: hours | loading | live | fallback
 
     /* --- time-zone helpers (no libraries) --- */
@@ -868,8 +877,9 @@
       }
       return out;
     }
-    function slotsFor(day) {
-      var out = [], seen = {}, len = state.mins || 60;
+    function slotsFor(day, len) {
+      var out = [], seen = {};
+      len = len || state.mins;
       for (var t = 0; t < 1440; t += STEP) {
         var start = zoned(day.y, day.m, day.d, Math.floor(t / 60), t % 60, OWNER_TZ);
         if (parts(start, OWNER_TZ).d !== day.d || seen[start.getTime()]) continue; // skipped/duplicated by a DST change
@@ -949,19 +959,19 @@
     state.tzSel = detected && zones.indexOf(detected) !== -1 ? detected : OWNER_TZ;
     function tzOptions() {
       tzSelect.innerHTML = zones.map(function (z) {
-        return '<option value="' + z + '"' + (z === state.tzSel ? " selected" : "") + ">" + cityOf(z) + " (" + offsetLabel(z) + ") · " +
-          timeStr(new Date(), z) + (z === detected ? " · this device" : "") + "</option>";
+        return '<option value="' + z + '"' + (z === state.tzSel ? " selected" : "") + ">" + cityOf(z) + " (" + offsetLabel(z) + ")</option>";
       }).join("");
     }
     tzOptions();
     $$("[data-owner-zone]", form).forEach(function (el) { el.textContent = OWNER_LABEL; });
 
-    /* --- step 2: length chips (1 hour to start), then calendar + times (in the instructor's zone) --- */
+    /* --- step 2, phones: length chips (1 hour to start), a month and a list of times (in the instructor's zone) --- */
     q("[data-durations]").innerHTML = DURATIONS.map(function (m) {
       return '<button type="button" class="wz-len" data-mins="' + m + '" aria-pressed="' + (m === state.mins) + '" aria-label="' + durLabel(m) + '">' + (m < 60 ? m + " min" : m / 60 + " hr") + "</button>";
     }).join("");
 
-    function renderPicker() {
+    function renderPicker() { if (isWeek()) renderWeek(); else renderList(); }
+    function renderList() {
       var days = dayList(), byKey = {}, firstOpen = null;
       days.forEach(function (d) {
         d.slots = slotsFor(d);
@@ -1015,13 +1025,188 @@
       if (state.slot && !(dsel && dsel.slots.some(function (s) { return s.toISOString() === state.slot; }))) state.slot = null;
       timesEl.innerHTML = dsel ? dsel.slots.map(function (s) {
         var iso = s.toISOString(), on = iso === state.slot;
-        return '<div class="time-row' + (on ? " is-selected" : "") + '"><button type="button" class="time" data-slot="' + iso + '"' + (on ? ' aria-pressed="true"' : "") +
+        return '<button type="button" class="time" data-slot="' + iso + '"' + (on ? ' aria-pressed="true"' : "") +
           (differs(s) ? ' aria-label="' + timeStr(s, OWNER_TZ) + " " + zoneAbbr(s, OWNER_TZ) + ", " + localStr(s) + ' your time"' : "") + ">" +
-          '<span class="t-main">' + timeStr(s, OWNER_TZ) + "</span>" + (differs(s) ? '<span class="t-local">' + localStr(s) + "</span>" : "") + "</button>" +
-          (on ? '<button type="button" class="btn btn-primary time-next" data-next>Next</button>' : "") + "</div>";
+          '<span class="t-main">' + timeStr(s, OWNER_TZ) + "</span>" + (differs(s) ? '<span class="t-local">' + localStr(s) + "</span>" : "") + "</button>";
       }).join("") : "";
       update();
     }
+
+    /* --- step 2, bigger screens: a week calendar --- */
+    function addDays(o, n) { var d = new Date(Date.UTC(o.y, o.m - 1, o.d + n)); return { y: d.getUTCFullYear(), m: d.getUTCMonth() + 1, d: d.getUTCDate() }; }
+    function utc(o) { return new Date(Date.UTC(o.y, o.m - 1, o.d)); }
+    function sunday(o) { return addDays(o, -utc(o).getUTCDay()); }
+    function slotAt(key, t) { var a = key.split("-"); return zoned(+a[0], +a[1], +a[2], Math.floor(t / 60), t % 60, OWNER_TZ); }
+    function minutesOf(date) { var p = parts(date, OWNER_TZ); return p.h * 60 + p.min; }
+    function rowsPos(t) { return "calc(var(--row) * " + (t - wk.from) / STEP + ")"; }
+    function rowsLen(mins) { return "calc(var(--row) * " + mins / STEP + ")"; }
+    function hourStr(date, tz) { return fmt(tz, parts(date, tz).min ? { hour: "numeric", minute: "2-digit" } : { hour: "numeric" }).format(date); }
+    // The longest allowed length, up to what they want, that fits from this start.
+    function fit(start, want) {
+      for (var i = LENS.length - 1; i >= 0; i--) if (LENS[i] <= want && bookable(start, LENS[i])) return LENS[i];
+      return 0;
+    }
+    function renderWeek() {
+      var days = dayList(), byKey = {}, firstOpen = null, from = 1440, to = 0;
+      days.forEach(function (d) {
+        d.cells = slotsFor(d, LENS[0]).map(function (s) { return { t: minutesOf(s), s: s }; });
+        byKey[dayKey(d)] = d;
+        d.cells.forEach(function (c) { from = Math.min(from, c.t); to = Math.max(to, c.t + LENS[0]); });
+        if (d.cells.length && !firstOpen) firstOpen = d;
+      });
+      wk.from = firstOpen ? Math.floor(from / 60) * 60 : 540;
+      wk.to = firstOpen ? Math.ceil(to / 60) * 60 : 1260;
+      if (state.slot && !bookable(new Date(state.slot), state.mins)) state.slot = null;
+      var lo = sunday(days[0]), hi = sunday(days[days.length - 1]);
+      if (!state.week) state.week = sunday(firstOpen || days[0]);
+
+      var todayKey = dayKey(days[0]), heads = "", cols = "", openCount = 0, mid = addDays(state.week, 3);
+      var weekday = fmt("UTC", { weekday: "short" }), abbr = zoneAbbr(zoned(mid.y, mid.m, mid.d, 12, 0, OWNER_TZ), OWNER_TZ);
+      for (var i = 0; i < 7; i++) {
+        var o = addDays(state.week, i), key = dayKey(o), cells = byKey[key] ? byKey[key].cells : [];
+        openCount += cells.length;
+        heads += '<div class="wk-dh' + (key === todayKey ? " is-today" : "") + (cells.length ? "" : " is-off") + '"><span>' + weekday.format(utc(o)) + "</span><b>" + o.d + "</b></div>";
+        var bands = "", buttons = "", run = null;
+        cells.forEach(function (c, k) {
+          if (!run) run = c.t;
+          var nextC = cells[k + 1];
+          if (!nextC || nextC.t !== c.t + STEP) {
+            bands += '<span class="wk-band" style="top:' + rowsPos(run) + ";height:" + rowsLen(c.t + STEP - run) + '"></span>';
+            run = null;
+          }
+          buttons += '<button type="button" class="wk-cell" tabindex="-1" data-t="' + c.t + '" style="top:' + rowsPos(c.t) + '" aria-label="' + longDay(c.s, OWNER_TZ) + ", " +
+            timeStr(c.s, OWNER_TZ) + " " + zoneAbbr(c.s, OWNER_TZ) + (differs(c.s) ? ", " + localStr(c.s) + " your time" : "") + '"></button>';
+        });
+        cols += '<div class="wk-col" data-day="' + key + '">' + bands + buttons + "</div>";
+      }
+      wk.anyOpen = openCount > 0;
+
+      // time labels down the side: Eastern, plus the visitor's own clock when it reads differently
+      var local = differs(zoned(mid.y, mid.m, mid.d, 12, 0, OWNER_TZ)), ax1 = "", ax2 = "";
+      for (var h = wk.from; h < wk.to; h += 60) {
+        var inst = zoned(mid.y, mid.m, mid.d, h / 60, 0, OWNER_TZ);
+        ax1 += '<span style="top:' + rowsPos(h) + '">' + hourStr(inst, OWNER_TZ) + "</span>";
+        ax2 += '<span style="top:' + rowsPos(h) + '">' + hourStr(inst, viewer()) + "</span>";
+      }
+      weekEl.style.setProperty("--axes", local ? 2 : 1);
+      weekEl.style.setProperty("--rows", (wk.to - wk.from) / STEP);
+      weekEl.style.setProperty("--per-hour", 60 / STEP);
+      weekEl.innerHTML = '<div class="wk-days"><div class="wk-corner">' + abbr + "</div>" + (local ? '<div class="wk-corner">Your time</div>' : "") + heads + "</div>" +
+        '<div class="wk-body"><div class="wk-axis">' + ax1 + "</div>" + (local ? '<div class="wk-axis wk-axis--you" data-axis-you>' + ax2 + "</div>" : "") + cols + "</div>";
+      wk.ghost = null;
+
+      var end = addDays(state.week, 6), md = fmt("UTC", { month: "short", day: "numeric" });
+      rangeEl.textContent = md.format(utc(state.week)) + " – " + (end.m === state.week.m ? end.d : md.format(utc(end)));
+      q("[data-wk-prev]").disabled = utc(state.week) <= utc(lo);
+      q("[data-wk-next]").disabled = utc(state.week) >= utc(hi);
+      placeSel();
+      var chosen = state.slot && q('.wk-col[data-day="' + state.day + '"] .wk-cell[data-t="' + minutesOf(new Date(state.slot)) + '"]');
+      rove(chosen || q(".wk-cell"));
+      update();
+    }
+    function rove(cell) { // one Tab stop for the whole calendar; arrow keys move inside it
+      $$('.wk-cell[tabindex="0"]', weekEl).forEach(function (c) { c.tabIndex = -1; });
+      if (cell) cell.tabIndex = 0;
+    }
+    function placeSel() {
+      var sel = q(".wk-sel"), col = state.slot && q('.wk-col[data-day="' + state.day + '"]');
+      if (!col) { if (sel) sel.remove(); return; }
+      if (!sel) {
+        sel = document.createElement("div");
+        sel.className = "wk-sel";
+        sel.innerHTML = '<strong></strong><span class="wk-grip" title="Drag to change the length"></span>';
+      }
+      if (sel.parentNode !== col) col.appendChild(sel);
+      var s = new Date(state.slot), e = new Date(s.getTime() + state.mins * 60000);
+      sel.style.top = rowsPos(minutesOf(s));
+      sel.style.height = rowsLen(state.mins);
+      sel.classList.toggle("is-short", state.mins <= STEP);
+      sel.firstChild.textContent = state.mins <= STEP ? timeStr(s, OWNER_TZ) : timeStr(s, OWNER_TZ) + " – " + timeStr(e, OWNER_TZ);
+    }
+    function pick(key, t, mins) {
+      state.day = key;
+      state.slot = slotAt(key, t).toISOString();
+      state.mins = mins;
+      var a = key.split("-");
+      state.view = { y: +a[0], m: +a[1] };
+      syncLens();
+      placeSel();
+      update();
+    }
+    function syncLens() {
+      $$(".wz-len", form).forEach(function (b) { b.setAttribute("aria-pressed", +b.getAttribute("data-mins") === state.mins ? "true" : "false"); });
+    }
+    function hideGhost() { if (wk.ghost) wk.ghost.hidden = true; }
+
+    // Mouse: press a time (1 hour), or press and drag up or down to choose the length.
+    // Touch: tap a time (the page still scrolls), and drag the block's bottom edge to change the length.
+    weekEl.addEventListener("pointerdown", function (e) {
+      if (e.button !== 0) return;
+      var grip = e.target.closest(".wk-grip"), cell = e.target.closest(".wk-cell");
+      if (grip && state.slot) {
+        wk.drag = { grip: true, key: state.day, anchor: minutesOf(new Date(state.slot)), moved: false };
+      } else if (cell && e.pointerType === "mouse") {
+        var key = cell.parentNode.getAttribute("data-day"), t = +cell.getAttribute("data-t");
+        wk.drag = { key: key, anchor: t, moved: false };
+        pick(key, t, fit(slotAt(key, t), state.pref));
+        rove(cell);
+      } else {
+        return;
+      }
+      wk.drag.last = wk.drag.grip ? null : wk.drag.anchor;
+      hideGhost();
+      weekEl.setPointerCapture(e.pointerId);
+      e.preventDefault();
+    });
+    weekEl.addEventListener("pointermove", function (e) {
+      var d = wk.drag;
+      if (!d) {
+        var c = e.pointerType === "mouse" && e.target.closest(".wk-cell");
+        if (!c) { hideGhost(); return; }
+        var ck = c.parentNode.getAttribute("data-day"), ct = +c.getAttribute("data-t"), start = slotAt(ck, ct);
+        if (!wk.ghost) { wk.ghost = document.createElement("div"); wk.ghost.className = "wk-ghost"; }
+        if (wk.ghost.parentNode !== c.parentNode) c.parentNode.appendChild(wk.ghost);
+        wk.ghost.hidden = false;
+        wk.ghost.style.top = rowsPos(ct);
+        wk.ghost.style.height = rowsLen(fit(start, state.pref));
+        wk.ghost.textContent = timeStr(start, OWNER_TZ);
+        return;
+      }
+      var box = q('.wk-col[data-day="' + d.key + '"]').getBoundingClientRect(), rows = (wk.to - wk.from) / STEP;
+      var row = Math.max(0, Math.min(rows - 1, Math.floor((e.clientY - box.top) / (box.height / rows)))), t = wk.from + row * STEP;
+      if (t === d.last) return;
+      d.last = t;
+      d.moved = true;
+      var down = d.grip || t >= d.anchor, want = Math.max(LENS[0], down ? t + STEP - d.anchor : d.anchor + STEP - t);
+      for (var i = LENS.length - 1; i >= 0; i--) {
+        var from = down ? d.anchor : d.anchor + STEP - LENS[i];
+        if (LENS[i] <= want && bookable(slotAt(d.key, from), LENS[i])) { pick(d.key, from, LENS[i]); break; }
+      }
+    });
+    function endDrag() {
+      if (!wk.drag) return;
+      if (wk.drag.moved) state.pref = state.mins;
+      wk.drag = null;
+      wk.skipClick = true; // the click that follows a press is already handled
+      setTimeout(function () { wk.skipClick = false; }, 60);
+    }
+    weekEl.addEventListener("pointerup", endDrag);
+    weekEl.addEventListener("pointercancel", endDrag);
+    weekEl.addEventListener("pointerleave", hideGhost);
+    weekEl.addEventListener("keydown", function (e) {
+      var cell = e.target.closest(".wk-cell"), dir = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key];
+      if (!cell || !dir) return;
+      e.preventDefault();
+      if (e.shiftKey && dir[1]) { // Shift + up / down: shorter / longer
+        var len = LENS[LENS.indexOf(state.mins) + dir[1]];
+        if (state.slot && len && bookable(new Date(state.slot), len)) { state.pref = len; pick(state.day, minutesOf(new Date(state.slot)), len); }
+        return;
+      }
+      var t = +cell.getAttribute("data-t"), cols = $$(".wk-col", weekEl), c = cols.indexOf(cell.parentNode), next = null;
+      if (dir[1]) next = $('.wk-cell[data-t="' + (t + dir[1] * STEP) + '"]', cols[c]);
+      for (var k = c + dir[0]; dir[0] && !next && k >= 0 && k < cols.length; k += dir[0]) next = $('.wk-cell[data-t="' + t + '"]', cols[k]);
+      if (next) { rove(next); next.focus(); }
+    });
 
     /* --- left summary + hidden fields --- */
     function fact(name, text, empty, small) {
@@ -1037,6 +1222,12 @@
       fact("duration", durLabel(state.mins));
       fact("tz", OWNER_LABEL);
       var student = "", owner = "";
+      var hint = !wk.anyOpen ? "No open times this week" : window.matchMedia("(pointer: coarse)").matches ? "Tap a time" : "Click a time. Drag for longer.";
+      pickWhen.textContent = hint;
+      pickWhen.parentNode.classList.toggle("is-empty", !state.slot);
+      pickLocal.textContent = "";
+      pickLenWrap.hidden = !state.slot;
+      nextBtn.disabled = !state.slot;
       if (state.slot) {
         var s = new Date(state.slot), e = new Date(s.getTime() + state.mins * 60000), diff = differs(s);
         owner = dayStr(s, OWNER_TZ) + ", " + timeStr(s, OWNER_TZ) + " – " + timeStr(e, OWNER_TZ) + " " + zoneAbbr(s, OWNER_TZ);
@@ -1044,6 +1235,11 @@
         var localRange = (sameDay(s) ? "" : dayStr(s, viewer()) + ", ") + timeStr(s, viewer()) + " – " + timeStr(e, viewer());
         fact("when", longDay(s, OWNER_TZ) + ", " + timeStr(s, OWNER_TZ) + " – " + timeStr(e, OWNER_TZ) + " " + zoneAbbr(s, OWNER_TZ), false,
           diff ? "= " + localRange + " your time (" + cityOf(viewer()) + ")" : "");
+        pickWhen.textContent = owner;
+        pickLocal.textContent = diff ? "= " + localRange + " your time (" + cityOf(viewer()) + ")" : "";
+        pickLen.innerHTML = LENS.filter(function (m) { return bookable(s, m); }).map(function (m) {
+          return '<option value="' + m + '"' + (m === state.mins ? " selected" : "") + ">" + durLabel(m) + "</option>";
+        }).join("");
         var w = q("[data-success-when]");
         if (w) w.textContent = "You asked for " + longDay(s, OWNER_TZ) + ", " + timeStr(s, OWNER_TZ) + " – " + timeStr(e, OWNER_TZ) + " " + OWNER_LABEL +
           (diff ? " (" + localRange + " your time in " + cityOf(viewer()) + ")" : "") + (subj.length ? ", for " + joinList(subj) : "") + ".";
@@ -1069,6 +1265,7 @@
         s.classList.toggle("is-entering", on && !reduceMotion);
       });
       dots.forEach(function (d, i) { d.classList.toggle("is-done", i < n - 1); d.classList.toggle("is-current", i === n - 1); });
+      form.setAttribute("data-step", n);
       backBtn.hidden = n === 1;
       countEl.textContent = "Step " + n + " of " + steps.length;
       if (n === 2) renderPicker();
@@ -1094,8 +1291,8 @@
       } else if (t.matches("[data-continue]")) {
         if (state.subjects.length) go(2);
       } else if (t.matches(".wz-len")) {
-        state.mins = +t.getAttribute("data-mins");
-        $$(".wz-len", form).forEach(function (b) { b.setAttribute("aria-pressed", b === t ? "true" : "false"); });
+        state.pref = state.mins = +t.getAttribute("data-mins");
+        syncLens();
         renderPicker();
       } else if (t.matches(".cal-day")) {
         state.day = t.getAttribute("data-day");
@@ -1105,8 +1302,15 @@
       } else if (t.matches(".time")) {
         state.slot = t.getAttribute("data-slot");
         renderPicker();
-        var nx = q("[data-next]");
-        if (nx) nx.focus({ preventScroll: true });
+        setTimeout(function () { go(3); }, reduceMotion ? 0 : 160);
+      } else if (t.matches(".wk-cell")) {
+        if (wk.skipClick) return;
+        var ck = t.parentNode.getAttribute("data-day"), ct = +t.getAttribute("data-t");
+        pick(ck, ct, fit(slotAt(ck, ct), state.pref));
+        rove(t);
+      } else if (t.matches("[data-wk-prev], [data-wk-next]")) {
+        state.week = addDays(state.week, t.matches("[data-wk-next]") ? 7 : -7);
+        renderPicker();
       } else if (t.matches(".wz-soon")) {
         state.day = t.getAttribute("data-day");
         state.slot = t.getAttribute("data-pick");
@@ -1125,6 +1329,10 @@
       }
     });
     tzSelect.addEventListener("change", function () { state.tzSel = viewer(); renderPicker(); });
+    pickLen.addEventListener("change", function () {
+      state.pref = +pickLen.value;
+      pick(state.day, minutesOf(new Date(state.slot)), state.pref);
+    });
     form.addEventListener("input", function () { update(); });
 
     // Never send without subjects and a time (e.g. Enter pressed early).
@@ -1139,12 +1347,20 @@
     $$(".wz-tile", form).forEach(function (b) {
       if (pre.indexOf(b.getAttribute("data-subject").toLowerCase()) !== -1) state.subjects.push(b.getAttribute("data-subject"));
     });
+    function setView() {
+      form.setAttribute("data-view", isWeek() ? "week" : "list");
+      if (state.step === 2) renderPicker();
+    }
+    weekMQ.addEventListener("change", setView);
+    setView();
     syncTiles();
     setStatus();
     update();
     go(1, false);
     loadCalendar();
     // Keep it honest as time passes (times inside the notice window disappear).
-    setInterval(function () { tzOptions(); if (state.step === 2) renderPicker(); }, 60000);
+    setInterval(function () {
+      if (state.step === 2 && !wk.drag && !weekEl.contains(document.activeElement)) renderPicker();
+    }, 60000);
   });
 })();
