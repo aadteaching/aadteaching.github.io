@@ -193,6 +193,19 @@
             <input type="hidden" name="email"><input type="hidden" name="Phone">
             <p class="field-error" role="alert">Please add an email or a cell number so we can reach you.</p>
           </div>
+          <div class="field wz-heard">
+            <span class="label" id="cs-heard">How did you hear about us?</span>
+            <div class="chip-group" role="radiogroup" aria-labelledby="cs-heard" data-require-one>
+              <label class="chip"><input type="radio" name="Heard about us" value="Google"><span>Google</span></label>
+              <label class="chip"><input type="radio" name="Heard about us" value="Friend or family"><span>Friend or family</span></label>
+              <label class="chip"><input type="radio" name="Heard about us" value="School or teacher"><span>School or teacher</span></label>
+              <label class="chip"><input type="radio" name="Heard about us" value="Social media"><span>Social media</span></label>
+              <label class="chip"><input type="radio" name="Heard about us" value="ChatGPT / AI"><span>ChatGPT / AI</span></label>
+              <label class="chip"><input type="radio" name="Heard about us" value="Other"><span>Other</span></label>
+            </div>
+            <input class="input wz-heard-other" name="Heard about us" data-show-for="Heard about us" data-show-value="Other" placeholder="Where? (optional)" aria-label="Where did you hear about us?" hidden disabled>
+            <p class="field-error" role="alert">Please pick one.</p>
+          </div>
           <details class="wz-more">
             <summary>Add a note <span class="opt">(optional)</span></summary>
             <div class="field" style="margin:14px 0 0">

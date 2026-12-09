@@ -13,6 +13,8 @@ They email each submission to **aadteaching@gmail.com** using two free services:
 
 If both fail, the visitor gets a pre-filled **"Send it from your email app instead"** link plus your phone number, so no request is lost.
 
+> **Recommended:** set up your own Google Apps Script too: [CALENDAR-INVITES-SETUP.md](CALENDAR-INVITES-SETUP.md). It sends the emails from your own Gmail, so they don't land in Spam, and puts bookings in your Google Calendar. Once it's set, it goes first and Web3Forms becomes the backup.
+
 ## 1. Get your Web3Forms access key (about 3 minutes)
 
 1. Go to **<https://web3forms.com>** and click **Create your form** (free).
@@ -82,14 +84,14 @@ The backup already uses the private code from that email (`d2509a362eae0e6202494
 | Free consultation | `New consultation request — Jane Smith` |
 | Contact | `Website enquiry — Sam` |
 
-- **Contents:** every field the visitor filled in. Urgent requests include the time in Eastern **and** in the visitor's own time zone.
+- **Contents:** every field the visitor filled in, including **Heard about us** on both booking forms. Urgent requests include the time in Eastern **and** in the visitor's own time zone.
 - **Replying:** press **Reply** to answer them directly. Some urgent requests give only a cell number; text those.
 - **Booking:** nothing is booked automatically. You confirm each request yourself.
 
 ## If something goes wrong
 
 - **Visitors see "didn't go through":** both services failed (or the Web3Forms key is missing or mistyped). Check the key in `config.js`, then press Ctrl+F5 and test again.
-- **Nothing arrives:** check Spam.
+- **Nothing arrives, but the visitor saw the thank-you screen:** Web3Forms accepted it, so check **Spam** and **All Mail** (search `from:web3forms.com`), and add the filter in step 4. The Google Apps Script ([CALENDAR-INVITES-SETUP.md](CALENDAR-INVITES-SETUP.md)) sends from your own Gmail instead, which avoids this.
 - **Want a dashboard with a saved copy of every submission?** Formspree can replace the backup:
   1. Sign up at [formspree.io](https://formspree.io).
   2. Create a form.

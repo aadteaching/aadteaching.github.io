@@ -202,6 +202,17 @@
       if (f.closest(".hp-field")) continue;
       if (!f.checkValidity()) { f.reportValidity(); f.focus(); return false; }
     }
+    // "Email or cell" sits above the tap questions, so it is checked first.
+    var reach = $$("[data-reach]", scope);
+    for (var k = 0; k < reach.length; k++) {
+      var rerr = reach[k].parentNode.querySelector(".field-error");
+      if (!reachOk(reach[k].value)) {
+        if (rerr) rerr.classList.add("is-visible");
+        reach[k].focus();
+        return false;
+      }
+      if (rerr) rerr.classList.remove("is-visible");
+    }
     var groups = $$("[data-require-one]", scope);
     for (var j = 0; j < groups.length; j++) {
       var g = groups[j];
@@ -213,16 +224,6 @@
         return false;
       }
       if (err) err.classList.remove("is-visible");
-    }
-    var reach = $$("[data-reach]", scope);
-    for (var k = 0; k < reach.length; k++) {
-      var rerr = reach[k].parentNode.querySelector(".field-error");
-      if (!reachOk(reach[k].value)) {
-        if (rerr) rerr.classList.add("is-visible");
-        reach[k].focus();
-        return false;
-      }
-      if (rerr) rerr.classList.remove("is-visible");
     }
     return true;
   }
@@ -254,6 +255,20 @@
     g.addEventListener("change", function () {
       var err = g.parentNode.querySelector(".field-error");
       if (err && $("input:checked", g)) err.classList.remove("is-visible");
+    });
+  });
+
+  // A box that only appears for one choice (e.g. "Other" → "Where?"). While hidden it is
+  // disabled, so it isn't sent.
+  $$("[data-show-for]").forEach(function (box) {
+    var form = box.closest("form"), name = box.getAttribute("data-show-for"), want = box.getAttribute("data-show-value");
+    if (!form) return;
+    form.addEventListener("change", function (e) {
+      if (e.target.name !== name || e.target.type !== "radio") return;
+      var on = e.target.value === want;
+      if (on === !box.hidden) return;
+      box.hidden = box.disabled = !on;
+      if (on) box.focus();
     });
   });
 
@@ -421,8 +436,16 @@
         "?subject=" + encodeURIComponent(subject) +
         "&body=" + encodeURIComponent(lines.join("\n"));
 
-      // Services to try in order: Web3Forms (if a key is set), then formEndpoint as the backup.
+      // Services to try in order: your Google Apps Script (emails you from your own Gmail and
+      // adds bookings to Google Calendar), then Web3Forms, then formEndpoint as the last backup.
       var targets = [];
+      if (C.googleScriptUrl) {
+        var gs = { form: form.getAttribute("data-form") || "contact", subject: subject, fields: data };
+        var st = $('[name="_start"]', form), en = $('[name="_end"]', form);
+        if (st && st.value && en && en.value) { gs.start = st.value; gs.end = en.value; }
+        // Sent as plain text so the browser doesn't need a CORS pre-check (Apps Script can't answer one).
+        targets.push({ url: C.googleScriptUrl, payload: gs, plain: true, timeout: 15000 });
+      }
       if (C.web3formsKey) {
         var w3 = Object.assign({ access_key: C.web3formsKey, subject: subject, from_name: "AAD website" }, data);
         if (data.email) w3.replyto = data.email;
@@ -440,15 +463,22 @@
         var label = btn ? btn.innerHTML : "";
         if (btn) { btn.disabled = true; btn.textContent = "Sending…"; }
         var post = function (t) {
-          return fetch(t.url, {
-            method: "POST",
-            headers: { "Content-Type": "application/json", "Accept": "application/json" },
-            body: JSON.stringify(t.payload)
-          }).then(function (res) {
+          var opts = { method: "POST", body: JSON.stringify(t.payload) };
+          if (!t.plain) opts.headers = { "Content-Type": "application/json", "Accept": "application/json" };
+          var timer;
+          if (t.timeout && window.AbortController) {
+            var ac = new AbortController();
+            opts.signal = ac.signal;
+            timer = setTimeout(function () { ac.abort(); }, t.timeout);
+          }
+          return fetch(t.url, opts).then(function (res) {
+            clearTimeout(timer);
             // Web3Forms and FormSubmit answer {success: false} on errors (FormSubmit e.g. before activation); Formspree {ok: false}.
             var body = typeof res.json === "function" ? res.json().catch(function () { return {}; }) : Promise.resolve({});
             return body.then(function (j) {
               if (!res.ok || (j && (j.ok === false || String(j.success) === "false"))) throw new Error("Request failed");
+              // Apps Script shows an HTML page when the script itself breaks: only a clear yes counts.
+              if (t.plain && !(j && j.success === true)) throw new Error("Request failed");
             });
           });
         };
@@ -1252,6 +1282,10 @@
       q('[name="Duration"]').value = durLabel(state.mins);
       q('[name="Requested time (your time zone)"]').value = owner;
       q('[name="Requested time (student\'s time)"]').value = student;
+      // Exact start/end for the Google Calendar event (not shown in the email).
+      var t0 = state.slot ? new Date(state.slot) : null;
+      q('[name="_start"]').value = t0 ? t0.toISOString() : "";
+      q('[name="_end"]').value = t0 ? new Date(t0.getTime() + state.mins * 60000).toISOString() : "";
       q('[name="Student time zone"]').value = viewer();
       form.setAttribute("data-subject", "URGENT session request" + (subj.length ? " — " + subj.join(", ") : "") + (owner ? " — " + owner : ""));
     }

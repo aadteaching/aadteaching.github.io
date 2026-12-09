@@ -26,7 +26,12 @@ window.SITE_CONFIG = {
 
   // FORMS — the three forms (consultation, urgent booking, contact) are emailed to you.
   // See EMAIL-FORMS-SETUP.md.
-  // 1. Main: Web3Forms. Paste your form's access key (free sign-up at web3forms.com).
+  // 0. Best: your own Google Apps Script web app (see CALENDAR-INVITES-SETUP.md). It emails you
+  //    from your own Gmail and puts every booking in Google Calendar with an invite.
+  //    Paste its "Web app URL" (https://script.google.com/macros/s/…/exec). While it's "",
+  //    or if it ever fails, Web3Forms below sends the email instead.
+  googleScriptUrl: "",
+  // 1. Web3Forms. Paste your form's access key (free sign-up at web3forms.com).
   web3formsKey: "cbc92521-c091-4436-8a47-a434d973254f",
   // 2. Backup, used only if the main one fails: FormSubmit (your private code from its
   //    activation email) or a Formspree link ("https://formspree.io/f/abcdwxyz").

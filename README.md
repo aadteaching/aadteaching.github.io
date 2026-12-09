@@ -39,10 +39,13 @@ Edit **`assets/js/config.js`**. It holds the phone (currently **(647) 821-8290**
 
 GitHub Pages can't receive form submissions on its own, so the three forms (free consultation, urgent booking, contact) email each submission to **aadteaching@gmail.com** through free services set in `config.js`:
 
-1. **Web3Forms** (`web3formsKey`) is the main one. Paste your form's access key (free sign-up at web3forms.com).
-2. **FormSubmit** (`formEndpoint`) is the backup, tried only if the first fails. A Formspree link also works here.
+0. **Your Google Apps Script** (`googleScriptUrl`) is used first once it's set. It emails you from your own Gmail and puts bookings in Google Calendar with an invite to your personal calendar. **Setup: [CALENDAR-INVITES-SETUP.md](CALENDAR-INVITES-SETUP.md).**
+1. **Web3Forms** (`web3formsKey`) is next, or the main one while there's no script. Paste your form's access key (free sign-up at web3forms.com).
+2. **FormSubmit** (`formEndpoint`) is the last backup, tried only if the others fail. A Formspree link also works here.
 
 **Setup steps: [EMAIL-FORMS-SETUP.md](EMAIL-FORMS-SETUP.md).**
+
+Both booking forms ask a required one-tap **"How did you hear about us?"** question. The answer appears in the email as *Heard about us*.
 
 - Hitting **Reply** on a submission email answers the visitor directly.
 - If every service fails, the visitor sees *"Send it from your email app instead"* (pre-filled) plus your phone number, so no request is lost.

@@ -128,6 +128,7 @@
       <input type="hidden" name="Requested time (student's time)" value="">
       <input type="hidden" name="Student time zone" value="">
       <input type="hidden" name="Availability check" value="">
+      <input type="hidden" name="_start" value=""><input type="hidden" name="_end" value="">
 
       <!-- Left: what they've chosen so far -->
       <aside class="wz-side" aria-label="Your booking so far">
@@ -239,6 +240,19 @@
           <div class="field">
             <label class="label" for="u-name">Your name <span class="opt">(optional)</span></label>
             <input class="input" id="u-name" name="Name" autocomplete="name">
+          </div>
+          <div class="field wz-heard">
+            <span class="label" id="u-heard">How did you hear about us?</span>
+            <div class="chip-group" role="radiogroup" aria-labelledby="u-heard" data-require-one>
+              <label class="chip"><input type="radio" name="Heard about us" value="Google"><span>Google</span></label>
+              <label class="chip"><input type="radio" name="Heard about us" value="Friend or family"><span>Friend or family</span></label>
+              <label class="chip"><input type="radio" name="Heard about us" value="School or teacher"><span>School or teacher</span></label>
+              <label class="chip"><input type="radio" name="Heard about us" value="Social media"><span>Social media</span></label>
+              <label class="chip"><input type="radio" name="Heard about us" value="ChatGPT / AI"><span>ChatGPT / AI</span></label>
+              <label class="chip"><input type="radio" name="Heard about us" value="Other"><span>Other</span></label>
+            </div>
+            <input class="input wz-heard-other" name="Heard about us" data-show-for="Heard about us" data-show-value="Other" placeholder="Where? (optional)" aria-label="Where did you hear about us?" hidden disabled>
+            <p class="field-error" role="alert">Please pick one.</p>
           </div>
           <details class="wz-more">
             <summary>Add a note <span class="opt">(optional)</span></summary>
