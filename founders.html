@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en-CA" class="locked">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>AAD | Founders</title>
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400..700&amp;family=Instrument+Serif:ital@0;1&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<link rel="stylesheet" href="assets/founders/founders.css">
+<script src="assets/founders/founders.js" defer></script>
+</head>
+<body>
+
+<div class="gate">
+  <form id="gateForm" autocomplete="off">
+    <span class="mark">AAD</span>
+    <h1>Founders</h1>
+    <p>The plan, month by month. Enter the founders' password.</p>
+    <input id="gatePw" type="password" placeholder="Password" aria-label="Password" autocomplete="current-password">
+    <button type="submit">Enter</button>
+    <div class="err" id="gateErr" role="alert"></div>
+  </form>
+</div>
+
+<div class="app">
+  <header class="top">
+    <a class="brand" href="index.html" title="aadteaching.com"><span class="mark">AAD</span><span class="brand-t">Founders</span></a>
+    <nav class="tabs" role="tablist">
+      <button class="tab on" data-tab="plan" role="tab">Plan</button>
+      <button class="tab" data-tab="week" role="tab">This week</button>
+      <button class="tab" data-tab="outreach" role="tab">Outreach</button>
+      <button class="tab" data-tab="playbook" role="tab">Playbook</button>
+    </nav>
+    <span class="sp"></span>
+    <div class="menu">
+      <button class="tb" id="menuBtn" aria-haspopup="true" aria-expanded="false">Backup</button>
+      <div class="menu-pop" id="menuPop" hidden>
+        <button id="saveBtn">Save a backup</button>
+        <button id="restoreBtn">Restore a backup</button>
+        <input type="file" id="restoreFile" accept="application/json,.json" hidden>
+        <p>Ticks and notes are kept in this browser. A backup moves them to another computer or to your co-founder.</p>
+      </div>
+    </div>
+    <button class="tb" id="lockBtn">Lock</button>
+  </header>
+
+  <main>
+    <section class="view" id="view-plan"></section>
+    <section class="view" id="view-week" hidden></section>
+    <section class="view" id="view-outreach" hidden></section>
+    <section class="view" id="view-playbook" hidden></section>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden><span id="toastText"></span><button id="toastUndo">Undo</button></div>
+</div>
+
+</body>
+</html>

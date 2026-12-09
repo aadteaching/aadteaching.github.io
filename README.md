@@ -53,6 +53,10 @@ Both booking forms ask a required one-tap **"How did you hear about us?"** quest
 
 To show a live booking calendar on `book.html`, paste a Calendly or Cal.com link into `calendlyUrl`.
 
+## Founders' page (password)
+
+`founders.html` is the founders' plan: a month-by-month checklist with milestones, the weekly routine, an outreach list a daily routine can fill, and the playbook. It opens with the founders' password and isn't linked from the site. How it works, and how to change the plan or the password: **[FOUNDERS.md](FOUNDERS.md)**. The daily outreach routine: [ROUTINES.md](ROUTINES.md).
+
 ## Urgent booking ("Urgently Book Now!")
 
 The yellow button in the header (and in the phone bottom bar) opens `book-now.html`. It's a 3-step, Calendly-style flow with one question per screen.

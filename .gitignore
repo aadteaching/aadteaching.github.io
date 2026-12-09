@@ -1,0 +1,9 @@
+# The founders' plan is published only encrypted (data/founders.enc.json, made by tools/seal.cjs).
+data/founders.json
+# Research scratch files from the outreach routine
+new*.json
+research/
+node_modules/
+.DS_Store
+Thumbs.db
+desktop.ini

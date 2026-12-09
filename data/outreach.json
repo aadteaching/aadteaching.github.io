@@ -1,0 +1,69 @@
+{
+  "updated": "2026-12-08",
+  "items": [
+    {
+      "id": "reddit-r-ontariograde12s",
+      "added": "2026-12-08",
+      "added_by": "research",
+      "checked": "2026-12-08",
+      "priority": "A",
+      "segment": "A",
+      "area": "Online",
+      "name": "r/OntarioGrade12s",
+      "type": "Reddit",
+      "url": "https://www.reddit.com/r/OntarioGrade12s/",
+      "why": "Ontario Grade 12 students ask about MCV4U, MHF4U, SPH4U, exams and university admission here.",
+      "how": "Answer exam and course questions with real help. Mention AAD only where the rules allow.",
+      "rules": "Read the community rules before posting; many subreddits limit self-promotion.",
+      "phase": "Phase 1"
+    },
+    {
+      "id": "reddit-r-ibo",
+      "added": "2026-12-08",
+      "added_by": "research",
+      "checked": "2026-12-08",
+      "priority": "B",
+      "segment": "B",
+      "area": "Online",
+      "name": "r/IBO",
+      "type": "Reddit",
+      "url": "https://www.reddit.com/r/IBO/",
+      "why": "IB students worldwide, including IB Math AA HL and IB Physics HL.",
+      "how": "Help with HL math and physics questions; share the short videos when they fit the thread.",
+      "rules": "Read the community rules before posting; many subreddits limit self-promotion.",
+      "phase": "Phase 1"
+    },
+    {
+      "id": "reddit-r-apstudents",
+      "added": "2026-12-08",
+      "added_by": "research",
+      "checked": "2026-12-08",
+      "priority": "B",
+      "segment": "B",
+      "area": "Online",
+      "name": "r/APStudents",
+      "type": "Reddit",
+      "url": "https://www.reddit.com/r/APStudents/",
+      "why": "AP students, busiest before the May exams (AP Calc BC, AP Physics C).",
+      "how": "Answer AP Calc and Physics C questions, especially from March to May.",
+      "rules": "Read the community rules before posting; many subreddits limit self-promotion.",
+      "phase": "Phase 2b"
+    },
+    {
+      "id": "reddit-r-askto",
+      "added": "2026-12-08",
+      "added_by": "research",
+      "checked": "2026-12-08",
+      "priority": "B",
+      "segment": "all",
+      "area": "GTA-wide",
+      "name": "r/askTO",
+      "type": "Reddit",
+      "url": "https://www.reddit.com/r/askTO/",
+      "why": "Toronto residents, including parents, ask for local recommendations here.",
+      "how": "Watch for tutor recommendation questions and reply helpfully.",
+      "rules": "Read the community rules before posting; many subreddits limit self-promotion.",
+      "phase": "Phase 1"
+    }
+  ]
+}
