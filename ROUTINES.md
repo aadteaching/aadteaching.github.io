@@ -1,4 +1,6 @@
-# The daily outreach routine (not set up yet)
+# The daily outreach routine
+
+**Set up on 2026-12-08:** https://claude.ai/code/routines/trig_018f6MWXxUWxBx5VJo4Q1Pg2 (pause it, change the time or see each run's log there).
 
 One scheduled Claude routine can keep the **Outreach** tab on the founders' page current: each morning it looks for:
 - new places to post;
@@ -11,7 +13,7 @@ It runs in the cloud on your Claude account, works in this repository on GitHub,
 |---|---|---|
 | AAD daily outreach scan | Every day 8:00am | 3 to 8 new entries for the current phase, and re-checks events in the next 14 days |
 
-## Setting it up (when you're ready)
+## Setting it up again (if it is ever deleted)
 
 **Ask Claude:** "Set up the AAD outreach routine from ROUTINES.md for the repository `aadteaching/aadteaching.github.io`." Claude creates it and switches on the status line.
 
@@ -30,6 +32,8 @@ Each run uses your Claude plan's usage. To use less, run it three times a week a
 ---
 
 ## Prompt: AAD daily outreach scan
+
+The routine holds its own copy of this prompt. If you change it here, change it on the routine's page too (or ask Claude to update the routine).
 
 ```
 You are the daily outreach scout for AAD: Academy of Academic Distinction, a Toronto-based online tutoring academy. You work in this repository (the AAD website). Keep this run focused: about 12 to 20 searches and page fetches.

@@ -14,7 +14,9 @@
       ],
       "time": "08:00",
       "tz": "America/Toronto",
-      "active": false
+      "active": true,
+      "since": "2026-12-08",
+      "routine": "https://claude.ai/code/routines/trig_018f6MWXxUWxBx5VJo4Q1Pg2"
     }
   ],
   "runs": [
