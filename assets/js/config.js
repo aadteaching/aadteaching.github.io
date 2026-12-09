@@ -30,7 +30,7 @@ window.SITE_CONFIG = {
   //    from your own Gmail and puts every booking in Google Calendar with an invite.
   //    Paste its "Web app URL" (https://script.google.com/macros/s/…/exec). While it's "",
   //    or if it ever fails, Web3Forms below sends the email instead.
-  googleScriptUrl: "",
+  googleScriptUrl: "https://script.google.com/macros/s/AKfycbzrWZ1OgjJvFr9d4u4RQNwP8hPVV1MNpY3jcwA5xl21GSh729IcZJzGvtiz_Yu2nYr21A/exec",
   // 1. Web3Forms. Paste your form's access key (free sign-up at web3forms.com).
   web3formsKey: "cbc92521-c091-4436-8a47-a434d973254f",
   // 2. Backup, used only if the main one fails: FormSubmit (your private code from its
