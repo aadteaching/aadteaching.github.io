@@ -1397,4 +1397,123 @@
       if (state.step === 2 && !wk.drag && !weekEl.contains(document.activeElement)) renderPicker();
     }, 60000);
   });
+
+  /* ---------- Lesson video: plays muted when in view, chapters, sound ---------- */
+  $$("[data-lv]").forEach(function (lv) {
+    var v = $(".lv-video", lv);
+    if (!v) return;
+    var bigPlay = $(".lv-play", lv), toggle = $(".lv-toggle", lv), sound = $(".lv-sound", lv);
+    var track = $(".lv-track", lv), fill = $(".lv-fill", lv);
+    var chaps = $$(".lv-chapters button", lv);
+    var times = chaps.map(function (b) { return parseFloat(b.getAttribute("data-t")) || 0; });
+    var conn = navigator.connection;
+    var auto = !reduceMotion && !(conn && conn.saveData);
+    var userPaused = false, resume = false, cur = -1, raf = 0;
+    v.muted = true;
+
+    var play = function () { var p = v.play(); if (p && p.catch) p.catch(function () {}); };
+    var fmtT = function (s) { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ":" + ("0" + (s % 60)).slice(-2); };
+    var update = function () {
+      var d = v.duration || 0, t = v.currentTime || 0;
+      fill.style.transform = "scaleX(" + (d ? Math.min(1, t / d) : 0) + ")";
+      track.setAttribute("aria-valuenow", String(Math.round(t)));
+      track.setAttribute("aria-valuetext", fmtT(t) + " of " + fmtT(d));
+      var k = 0;
+      for (var i = 0; i < times.length; i++) if (t >= times[i] - 0.05) k = i;
+      if (k !== cur) {
+        cur = k;
+        chaps.forEach(function (b, i) {
+          b.classList.toggle("is-on", i === k);
+          if (i === k) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current");
+        });
+      }
+    };
+    var loop = function () { update(); raf = v.paused ? 0 : requestAnimationFrame(loop); };
+    var setPlaying = function (on) {
+      lv.classList.toggle("is-playing", on);
+      toggle.setAttribute("aria-label", on ? "Pause video" : "Play video");
+      if (on && !raf) raf = requestAnimationFrame(loop);
+    };
+    v.addEventListener("play", function () { setPlaying(true); });
+    v.addEventListener("pause", function () { setPlaying(false); });
+    v.addEventListener("timeupdate", update);
+
+    var userToggle = function () {
+      if (v.paused) { userPaused = false; play(); } else { userPaused = true; v.pause(); }
+    };
+    v.addEventListener("click", userToggle);
+    bigPlay.addEventListener("click", userToggle);
+    toggle.addEventListener("click", userToggle);
+    var unmute = $(".lv-unmute", lv);
+    var setMuted = function (m) {
+      v.muted = m;
+      lv.classList.toggle("is-muted", m);
+      sound.setAttribute("aria-pressed", String(!m));
+      sound.setAttribute("aria-label", m ? "Turn sound on" : "Turn sound off");
+      if (!m && v.paused) { userPaused = false; play(); }
+    };
+    sound.addEventListener("click", function () { setMuted(!v.muted); });
+    if (unmute) unmute.addEventListener("click", function () { setMuted(false); });
+    lv.classList.add("is-muted");
+
+    var addTicks = function () {
+      if (!v.duration || $(".lv-tick", track)) return;
+      times.forEach(function (t, i) {
+        if (!i || t >= v.duration) return;
+        var s = document.createElement("span");
+        s.className = "lv-tick";
+        s.style.left = (t / v.duration * 100) + "%";
+        track.appendChild(s);
+      });
+      track.setAttribute("aria-valuemax", String(Math.round(v.duration)));
+      update();
+    };
+    v.addEventListener("loadedmetadata", addTicks);
+    if (v.readyState >= 1) addTicks();
+
+    var seekTo = function (t) {
+      var d = v.duration || 0;
+      v.currentTime = Math.max(0, d ? Math.min(t, d - 0.1) : t);
+      update();
+    };
+    var atPointer = function (e) {
+      var r = track.getBoundingClientRect();
+      return Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * (v.duration || 0);
+    };
+    var dragging = false;
+    track.addEventListener("pointerdown", function (e) {
+      dragging = true;
+      if (track.setPointerCapture) track.setPointerCapture(e.pointerId);
+      seekTo(atPointer(e));
+    });
+    track.addEventListener("pointermove", function (e) { if (dragging) seekTo(atPointer(e)); });
+    var stopDrag = function () { dragging = false; };
+    track.addEventListener("pointerup", stopDrag);
+    track.addEventListener("pointercancel", stopDrag);
+    track.addEventListener("keydown", function (e) {
+      var step = e.key === "ArrowRight" ? 5 : e.key === "ArrowLeft" ? -5 : 0;
+      if (e.key === "Home") { e.preventDefault(); seekTo(0); }
+      else if (e.key === "End") { e.preventDefault(); seekTo(v.duration || 0); }
+      else if (step) { e.preventDefault(); seekTo((v.currentTime || 0) + step); }
+    });
+    chaps.forEach(function (b, i) {
+      b.addEventListener("click", function () { seekTo(times[i]); userPaused = false; play(); });
+    });
+
+    if (hasIO) {
+      new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) {
+          var visible = en.isIntersecting && en.intersectionRatio >= 0.45;
+          if (visible) {
+            if (resume || (auto && !userPaused)) play();
+            resume = false;
+          } else if (!v.paused) {
+            resume = true;
+            v.pause();
+          }
+        });
+      }, { threshold: [0, 0.45, 0.6] }).observe(v);
+    }
+    update();
+  });
 })();
