@@ -19,7 +19,7 @@
 
 ## Your ticks stay in your browser
 
-Ticks, outreach statuses and notes are saved in the browser you use, not in the published files. Nobody else sees them, but another computer or your co-founder's browser starts empty. Use **Backup → Save a backup**, then **Restore a backup** on the other browser. Clearing browser data erases them, so save a backup now and then.
+Ticks, outreach statuses and notes are saved in the browser you use, not in the published files. Nobody else sees them, but another computer or the other director's browser starts empty. Use **Backup → Save a backup**, then **Restore a backup** on the other browser. Clearing browser data erases them, so save a backup now and then.
 
 ## The password
 
